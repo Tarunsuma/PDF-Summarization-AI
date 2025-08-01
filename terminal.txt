@@ -1,0 +1,44 @@
+cd "C:\Users\TARUN\Downloads"
+python -m streamlit run app.py
+
+
+
+  Local URL: http://localhost:8501
+
+
+
+
+python code
+
+
+import pdfplumber
+from transformers import pipeline
+import streamlit as st
+
+summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
+
+def extract_text_from_pdf(file):
+    text = ''
+    with pdfplumber.open(file) as pdf:
+        for page in pdf.pages:
+            content = page.extract_text()
+            if content:
+                text += content
+    return text
+
+st.title("📄 BEL Summarizer AI")
+
+pdf_file = st.file_uploader("Upload a PDF", type="pdf")
+if pdf_file:
+    raw_text = extract_text_from_pdf(pdf_file)
+    st.subheader("📚 Extracted Text (Preview)")
+    st.write(raw_text[:1000])
+
+    if st.button("🧠 Summarize"):
+        chunks = [raw_text[i:i+1000] for i in range(0, len(raw_text), 1000)]
+        summary = ''
+        for chunk in chunks:
+            result = summarizer(chunk, max_length=120, min_length=40, do_sample=False)
+            summary += result[0]['summary_text'] + '\n\n'
+        st.subheader("📝 Summary:")
+        st.write(summary)
